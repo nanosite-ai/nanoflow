@@ -169,7 +169,7 @@ export const DEFAULT_CONFIG: FlowConfig = {
   stack: { stateDir: ".nanoflow", before: [], timeoutSeconds: 180 },
   checks: {},
   pr: { conventional: true, ticketRef: "suffix", shotsBranch: "assets/pr-screenshots" },
-  title: { enabled: true, format: "{ref} · {branch} · {short}" },
+  title: { enabled: true, format: "{short} · {ref} · {branch}" },
   teardown: {
     checklist: [
       "close any browser you opened for verification (Playwright MCP: browser_close)",

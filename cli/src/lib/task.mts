@@ -40,7 +40,7 @@ export const currentTask = (cwd = process.cwd()): CurrentTask => {
 /** PR opened / merged: `· PR #n [✓]` on the titles, and the ticket moved. Returns the title and what moved. */
 export const advanceTask = async (t: CurrentTask, pr: number, status: Status, merged = false): Promise<{ title: string; note: string }> => {
   const title = withPr(t.base, pr, merged);
-  applyTitles(t.repo.config, title);
+  applyTitles(t.repo.config, title, t.branch);
   return { title, note: await moveTicket(t.repo, t.ticket, status) };
 };
 

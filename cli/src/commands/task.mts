@@ -94,7 +94,7 @@ export const registerTask = (program: Command): void => {
 
       const base = baseTitle(config, ticket.key, branch, opts.title ?? shortTitleOf(ticket.title));
       storeBaseTitle(repo.mainRoot, branch, base);
-      applyTitles(config, base);
+      applyTitles(config, base, branch);
 
       if (config.ticket.tracker === "github") commentIssue(repo, Number(ticket.key), opts.comment ?? `Starting work on \`${branch}\`.`);
       else if (jira) await jira.comment(ticket.key, opts.comment ?? `Starting work on branch ${branch}.`).catch((err: Error) => warn(`${ticket.key}: no comment (${err.message})`));
@@ -146,7 +146,7 @@ export const registerTitle = (program: Command): void => {
       const title = opts.pr ? withPr(base, opts.pr.replace(/^#/, ""), opts.merged) : base;
       if (dryRun(cmd, `would set title "${title}"`)) return;
       if (opts.set) storeBaseTitle(repo.checkoutRoot, repo.branch, base);
-      applyTitles(repo.config, title);
+      applyTitles(repo.config, title, repo.branch);
       result({ title }, () => success("title set"));
     });
 };

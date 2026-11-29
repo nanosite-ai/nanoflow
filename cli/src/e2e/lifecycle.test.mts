@@ -162,7 +162,7 @@ describe("the task lifecycle", { timeout: 120_000 }, () => {
   test("task start --new: issue, worktree on slot 1, opening comment", () => {
     const res = nf(MAIN, "task", "start", "--new", "Csv export", "--definition", "Export orders as CSV.", "--json");
     expect(res.code, res.stderr).toBe(0);
-    expect(res.json()).toMatchObject({ issue: 7, branch: "feat/7-csv-export", title: "#7 · feat/7-csv-export · csv export" });
+    expect(res.json()).toMatchObject({ issue: 7, branch: "feat/7-csv-export", title: "csv export · #7 · feat/7-csv-export" });
     expect(existsSync(path.join(WT, ".worktree.json"))).toBe(true);
     expect(JSON.parse(readFileSync(path.join(WT, ".worktree.json"), "utf8"))).toMatchObject({ slot: 1, feature: "7-csv-export" });
     const calls = ghCalls();
@@ -282,13 +282,13 @@ describe("the task lifecycle", { timeout: 120_000 }, () => {
     const res = nf(WT, "task", "pr", "8");
     expect(res.code, res.stderr).toBe(0);
     expect(res.stdout).toContain("#7: no board configured, nothing to move");
-    expect(res.stdout).toContain("#7 · feat/7-csv-export · csv export · PR #8");
+    expect(res.stdout).toContain("csv export · #7 · feat/7-csv-export · PR #8");
   });
 
   test("task done: the merged PR gets its ✓", () => {
     const res = nf(WT, "task", "done", "--json");
     expect(res.code, res.stderr).toBe(0);
-    expect(res.json().title).toBe("#7 · feat/7-csv-export · csv export · PR #8 ✓");
+    expect(res.json().title).toBe("csv export · #7 · feat/7-csv-export · PR #8 ✓");
   });
 
   test("wt remove: deletes the worktree and its branch", () => {
@@ -397,7 +397,7 @@ describe("tickets in Jira, acli logged out (ticket.tracker: jira)", { timeout: 1
 
     const res = nf(repo, "task", "start", "ed-15914", "--title", "system check polling", "--slug", "system-check", "--type", "fix", "--json");
     expect(res.code, res.stderr).toBe(0);
-    expect(res.json()).toMatchObject({ issue: "ED-15914", branch: "fix/ED-15914-system-check", title: "ED-15914 · fix/ED-15914-system-check · system check polling" });
+    expect(res.json()).toMatchObject({ issue: "ED-15914", branch: "fix/ED-15914-system-check", title: "system check polling · ED-15914 · fix/ED-15914-system-check" });
     expect(existsSync(wt)).toBe(true);
     expect(ghCalls().filter((c) => c.line.startsWith("issue") || c.line.startsWith("project"))).toEqual([]);
     expect(jiraCalls()).toEqual([]);
