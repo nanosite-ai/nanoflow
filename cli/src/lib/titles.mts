@@ -1,7 +1,7 @@
-// Session + terminal title that follows the task: `<#712 | ED-712> · <branch> · <short> [· PR #<n>] [✓]`.
+// Session + terminal title that follows the task: `<short> · <#712 | ED-712> · <branch> [· PR #<n>] [✓]`.
 // The Claude Code session is renamed the way `/rename` does it: a custom-title record appended to the
 // session's transcript. The terminal tab is set with an escape sequence, or on Windows by attaching to the
-// console of the Claude process. Inside herdr, its workspace and tab are named through the herdr CLI.
+// console of the Claude process. Inside herdr, its workspace, tab and pane are named through the herdr CLI.
 import { appendFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fillTemplate, type FlowConfig } from "./config.mjs";
@@ -67,24 +67,41 @@ const herdrTabCount = (herdr: string, workspaceId: string): number | null => {
 };
 
 /**
- * Inside herdr, the workspace (the name in its sidebar) and the tab carry their own labels, which the terminal
- * title does not change: name them over herdr's CLI. The workspace only when this is its one tab, or it would
- * be named after one task of several. False when not in herdr or herdr refused.
+ * The herdr label: the title without the branch, which herdr's narrow sidebar would cut the rest off for, and
+ * with the context name first so it is what shows. `lease expiry · #712 · PR #9`.
  */
-export const renameHerdr = (title: string, env = process.env): boolean => {
+export const herdrLabel = (title: string, branch?: string): string => {
+  const parts = title.split(SEP).filter((p) => !branch || p !== branch);
+  const ref = parts.findIndex((p) => /^(#\d+|[A-Z][A-Z0-9]*-\d+)$/.test(p));
+  // A title stored before the context-first order (`#712 · short`) is reordered to put the context first.
+  if (ref === 0 && parts.length > 1 && !/^PR #/.test(parts[1]!)) [parts[0], parts[1]] = [parts[1]!, parts[0]!];
+  return parts.join(SEP);
+};
+
+/**
+ * Inside herdr, the workspace (the name in its sidebar), the tab and the pane (the terminal, beside its agent)
+ * carry their own labels, which the terminal title does not change: name them all over herdr's CLI. The
+ * workspace only when this is its one tab, or it would be named after one task of several. False when not in
+ * herdr or herdr refused every rename.
+ */
+export const renameHerdr = (label: string, env = process.env): boolean => {
   if (env.HERDR_ENV !== "1") return false;
   const herdr = env.HERDR_BIN_PATH || "herdr";
   const ws = env.HERDR_WORKSPACE_ID;
-  const workspace = ws && herdrTabCount(herdr, ws) === 1 ? tryRun(herdr, ["workspace", "rename", ws, title]) !== null : false;
-  const tab = env.HERDR_TAB_ID ? tryRun(herdr, ["tab", "rename", env.HERDR_TAB_ID, title]) !== null : false;
-  return workspace || tab;
+  const renamed = [
+    ws && herdrTabCount(herdr, ws) === 1 ? tryRun(herdr, ["workspace", "rename", ws, label]) : null,
+    env.HERDR_TAB_ID ? tryRun(herdr, ["tab", "rename", env.HERDR_TAB_ID, label]) : null,
+    env.HERDR_PANE_ID ? tryRun(herdr, ["pane", "rename", env.HERDR_PANE_ID, label]) : null,
+  ];
+  return renamed.some((r) => r !== null);
 };
 
-export const applyTitles = (config: FlowConfig, title: string): void => {
+/** Set every title for the task. `branch` lets herdr's labels leave it out. */
+export const applyTitles = (config: FlowConfig, title: string, branch?: string): void => {
   step(title);
   if (!config.title.enabled) return;
   const session = renameSession(title);
   setTerminalTitle(title);
-  renameHerdr(title);
+  renameHerdr(herdrLabel(title, branch));
   if (!session && process.env.CLAUDECODE) info(c.dim("(session not renamed: no CLAUDE_CODE_SESSION_ID)"));
 };

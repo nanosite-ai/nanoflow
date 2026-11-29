@@ -7,6 +7,7 @@ import type { RepoContext } from "./repo.mjs";
 import { attachShotsToBody, shotRawUrl, shotsFolder } from "./shots.mjs";
 import { issueFromAcli } from "./jira.mjs";
 import { parseTicketKey, ticketNumber, ticketOf, ticketRef } from "./tickets.mjs";
+import { baseTitle, herdrLabel, renameHerdr, withPr } from "./titles.mjs";
 import { branchFor, envForSlot, nameVars, nextFreeSlot, portOf, slotVars, slugify, upsertEnvText } from "./worktree.mjs";
 
 const config = mergeConfig({
@@ -140,6 +141,25 @@ describe("PR titles", () => {
     expect(withTicketRef("fix: x (#9)", "#12")).toBe("fix: x (#9)");
     expect(titleFromCommits(["chore: a", "feat(web): b", "fix: c"])).toBe("feat(web): b");
     expect(bodyLinksTicket("…\nCloses #12")).toBe(true);
+  });
+});
+
+describe("task titles", () => {
+  test("context first, then the ticket, then the branch", () => {
+    expect(baseTitle(config, "712", "feat/712-lease", "lease expiry")).toBe("lease expiry · #712 · feat/712-lease");
+  });
+
+  test("herdr label: context first, no branch, PR kept", () => {
+    const base = baseTitle(config, "712", "feat/712-lease", "lease expiry");
+    expect(herdrLabel(base, "feat/712-lease")).toBe("lease expiry · #712");
+    expect(herdrLabel(withPr(base, 9, true), "feat/712-lease")).toBe("lease expiry · #712 · PR #9 ✓");
+    // A title stored in the old `ref · branch · short` order still leads with the context.
+    expect(herdrLabel("ED-12 · fix/ED-12-x · poll it · PR #3", "fix/ED-12-x")).toBe("poll it · ED-12 · PR #3");
+    expect(herdrLabel("#12 · PR #3")).toBe("#12 · PR #3");
+  });
+
+  test("herdr is left alone outside herdr", () => {
+    expect(renameHerdr("x", {})).toBe(false);
   });
 });
 
