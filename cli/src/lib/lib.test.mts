@@ -7,7 +7,7 @@ import type { RepoContext } from "./repo.mjs";
 import { attachShotsToBody, shotRawUrl, shotsFolder } from "./shots.mjs";
 import { issueFromAcli } from "./jira.mjs";
 import { parseTicketKey, ticketNumber, ticketOf, ticketRef } from "./tickets.mjs";
-import { baseTitle, herdrLabel, renameHerdr, withPr } from "./titles.mjs";
+import { baseTitle, herdrLabel, mayNameWorkspace, renameHerdr, withPr } from "./titles.mjs";
 import { branchFor, envForSlot, nameVars, nextFreeSlot, portOf, slotVars, slugify, upsertEnvText } from "./worktree.mjs";
 
 const config = mergeConfig({
@@ -160,6 +160,20 @@ describe("task titles", () => {
 
   test("herdr is left alone outside herdr", () => {
     expect(renameHerdr("x", {})).toBe(false);
+  });
+
+  test("herdr workspace: named unless another tab carries a task (#65)", () => {
+    const me = { tab_id: "w:t1", number: 1, label: "old task · #1" };
+    expect(mayNameWorkspace([me], "w:t1")).toBe(true);
+    // A second tab still on herdr's default label (its number), or with none: not a task, the workspace is ours.
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2, label: "2" }], "w:t1")).toBe(true);
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2 }], "w:t1")).toBe(true);
+    // No `number` from herdr: an all-digit label is still the default.
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", label: "2" }], "w:t1")).toBe(true);
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", label: "csv · #9" }], "w:t1")).toBe(false);
+    // Another tab named after its own task keeps the workspace from being taken over.
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2, label: "csv export · #9" }], "w:t1")).toBe(false);
+    expect(mayNameWorkspace(null, "w:t1")).toBe(false);
   });
 });
 

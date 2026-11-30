@@ -55,12 +55,27 @@ export const setTerminalTitle = (title: string): boolean => {
   return true;
 };
 
-/** How many tabs a herdr workspace holds, from `herdr workspace get`; null when herdr does not say. */
-const herdrTabCount = (herdr: string, workspaceId: string): number | null => {
-  const out = tryRun(herdr, ["workspace", "get", workspaceId]);
+/** A tab as `herdr tab list` reports it. */
+export interface HerdrTab {
+  tab_id: string;
+  number?: number;
+  label?: string;
+}
+
+/**
+ * The workspace is this tab's to name when no other tab of it is named after a task: herdr labels a tab with
+ * its number until something renames it (#65). So the first task in a shared workspace names it, and a second
+ * task never takes it over. False when the tab list can't be read.
+ */
+export const mayNameWorkspace = (tabs: readonly HerdrTab[] | null, tabId: string | undefined): boolean =>
+  tabs !== null && tabs.every((t) => t.tab_id === tabId || !t.label || t.label === String(t.number ?? t.label.match(/^\d+$/)?.[0]));
+
+/** The tabs of a herdr workspace, from `herdr tab list`; null when herdr does not say. */
+const herdrTabs = (herdr: string, workspaceId: string): HerdrTab[] | null => {
+  const out = tryRun(herdr, ["tab", "list", "--workspace", workspaceId]);
   try {
-    const count = out ? JSON.parse(out)?.result?.workspace?.tab_count : undefined;
-    return typeof count === "number" ? count : null;
+    const tabs = out ? JSON.parse(out)?.result?.tabs : undefined;
+    return Array.isArray(tabs) ? tabs : null;
   } catch {
     return null;
   }
@@ -81,15 +96,15 @@ export const herdrLabel = (title: string, branch?: string): string => {
 /**
  * Inside herdr, the workspace (the name in its sidebar), the tab and the pane (the terminal, beside its agent)
  * carry their own labels, which the terminal title does not change: name them all over herdr's CLI. The
- * workspace only when this is its one tab, or it would be named after one task of several. False when not in
- * herdr or herdr refused every rename.
+ * workspace only when no other tab is named after a task (mayNameWorkspace), or it would be named after one
+ * task of several. False when not in herdr or herdr refused every rename.
  */
 export const renameHerdr = (label: string, env = process.env): boolean => {
   if (env.HERDR_ENV !== "1") return false;
   const herdr = env.HERDR_BIN_PATH || "herdr";
   const ws = env.HERDR_WORKSPACE_ID;
   const renamed = [
-    ws && herdrTabCount(herdr, ws) === 1 ? tryRun(herdr, ["workspace", "rename", ws, label]) : null,
+    ws && mayNameWorkspace(herdrTabs(herdr, ws), env.HERDR_TAB_ID) ? tryRun(herdr, ["workspace", "rename", ws, label]) : null,
     env.HERDR_TAB_ID ? tryRun(herdr, ["tab", "rename", env.HERDR_TAB_ID, label]) : null,
     env.HERDR_PANE_ID ? tryRun(herdr, ["pane", "rename", env.HERDR_PANE_ID, label]) : null,
   ];
