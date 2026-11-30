@@ -168,6 +168,9 @@ describe("task titles", () => {
     // A second tab still on herdr's default label (its number), or with none: not a task, the workspace is ours.
     expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2, label: "2" }], "w:t1")).toBe(true);
     expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2 }], "w:t1")).toBe(true);
+    // No `number` from herdr: an all-digit label is still the default.
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", label: "2" }], "w:t1")).toBe(true);
+    expect(mayNameWorkspace([me, { tab_id: "w:t2", label: "csv · #9" }], "w:t1")).toBe(false);
     // Another tab named after its own task keeps the workspace from being taken over.
     expect(mayNameWorkspace([me, { tab_id: "w:t2", number: 2, label: "csv export · #9" }], "w:t1")).toBe(false);
     expect(mayNameWorkspace(null, "w:t1")).toBe(false);

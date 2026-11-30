@@ -68,7 +68,7 @@ export interface HerdrTab {
  * task never takes it over. False when the tab list can't be read.
  */
 export const mayNameWorkspace = (tabs: readonly HerdrTab[] | null, tabId: string | undefined): boolean =>
-  tabs !== null && tabs.every((t) => t.tab_id === tabId || !t.label || t.label === String(t.number));
+  tabs !== null && tabs.every((t) => t.tab_id === tabId || !t.label || t.label === String(t.number ?? t.label.match(/^\d+$/)?.[0]));
 
 /** The tabs of a herdr workspace, from `herdr tab list`; null when herdr does not say. */
 const herdrTabs = (herdr: string, workspaceId: string): HerdrTab[] | null => {
